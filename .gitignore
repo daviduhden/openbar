@@ -1,0 +1,10 @@
+# Build outputs
+/openbar
+/openbar_debug
+/*.o
+/tests/*.o
+/tests/test_config
+/tests/test_fmt
+/tests/test_ipc
+/tests/test_locale
+/*.plist
