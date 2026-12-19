@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/daviduhden/openbar/security/advisories/new
+    about: >-
+      Privately report a security vulnerability through GitHub Private
+      Vulnerability Reporting. Do not open a public issue with vulnerability
+      details.
