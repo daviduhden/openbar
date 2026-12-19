@@ -30,11 +30,11 @@ Read `.github/SECURITY.md`, `.github/ISSUE_TEMPLATE/config.yml`,
 | Private vulnerability reporting links | `.github/ISSUE_TEMPLATE/config.yml`, `CONTRIBUTING.md`, `README.md` | Blank issues remain enabled for ordinary bugs |
 | Dependabot alerts and security updates | GitHub repository settings | Not controlled by `dependabot.yml`; already enabled remotely |
 | Dependabot version updates | `.github/dependabot.yml` | Only `github-actions` at `/`; minor and patch updates grouped; major updates separate |
-| Dependency Review | `.github/workflows/dependency-review.yml` | Pull requests only, read-only token, vulnerability review with license checking disabled |
+| Dependency Review | `.github/workflows/dependency-review.yml` | Pull requests only, read-only token, fails on high/critical vulnerabilities; license checks and external Scorecard lookups disabled; `cache-mode: none` |
 | CodeQL | GitHub CodeQL default setup | Remote setting; scans `actions` and `c-cpp` with build mode `none`, default suite, weekly schedule |
-| OpenSSF Scorecard | `.github/workflows/scorecard.yml` | Push to `main` and weekly; SARIF category `ossf-scorecard`; `publish_results: false`; `cache-mode: none` |
-| Agent knowledge validation | `.github/workflows/agent-knowledge-validation.yml` | Manual-only `workflow_dispatch`; least-privilege contents read |
-| Secret scanning and push protection | GitHub repository settings | Enabled remotely; validity checks are recommended in the UI; no custom patterns needed |
+| OpenSSF Scorecard | `.github/workflows/scorecard.yml` | Push to `main`, branch protection rule changes, and weekly schedule; default-branch guard; SARIF category `ossf-scorecard`; `publish_results: false`; `cache-mode: none` |
+| Agent knowledge validation | `.github/workflows/agent-knowledge-validation.yml` | Manual-only `workflow_dispatch`; top-level `permissions: {}` with job-level contents read; `cache-mode: none` |
+| Secret scanning and push protection | GitHub repository settings | Enabled remotely; validity checks require GitHub Secret Protection (Team/Enterprise Cloud) and are unavailable on this user-owned public repository; generic patterns are disabled; no custom patterns needed |
 | Dependency graph and SBOM | GitHub repository settings | Public repository; native SPDX export includes only manifest/action dependencies |
 | Artifact attestations, OIDC signing, release SBOMs | Not configured | Not applicable until the project publishes build artifacts or releases |
 
@@ -54,11 +54,13 @@ explicitly asks; update the instructions in `docs/github-security.md` instead.
      permissions.
    - Pin every external action to a verified full commit SHA with a trailing
      `# vX.Y.Z` comment, then update the pin table in `AGENTS.md`.
+   - Set `cache-mode: none` to block workflow cache access.
    - Set `persist-credentials: false` on checkout.
    - Add reasonable `timeout-minutes` and a useful concurrency group.
    - Avoid `pull_request_target`, untrusted interpolation in `run` scripts,
-     unnecessary secrets, and unnecessary cache access.
-   - Keep the workflow event triggers narrow and avoid duplicate runs.
+     and unnecessary secrets.
+   - Keep the workflow event triggers narrow, guard default-branch-only jobs,
+     and avoid duplicate runs.
 4. For security policy or reporting changes, keep
    `.github/SECURITY.md`, `.github/ISSUE_TEMPLATE/config.yml`,
    `CONTRIBUTING.md`, and the security section of `README.md` aligned. Do not
@@ -105,6 +107,10 @@ real GitHub run was observed unless it was.
 ## Common problems
 
 - Adding `.github/workflows/codeql.yml` while CodeQL default setup is active.
+- Presenting GitHub Secret Protection features such as validity checks as
+  available on this user-owned public repository on GitHub Free, or providing
+  an administrative enablement command for a feature that may require a paid
+  plan.
 - Treating `.github/dependabot.yml` as enabling Dependabot alerts or security
   updates, or as proving version updates are active before it merges.
 - Enabling Dependency Review license checks without a defined project license

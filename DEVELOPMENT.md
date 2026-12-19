@@ -289,16 +289,16 @@ CodeQL default setup is managed in GitHub rather than by a workflow file; it
 currently scans `actions` and `c-cpp` with build mode `none`. Do not add an
 advanced `codeql.yml` while default setup is active. Dependabot covers only
 `github-actions` because the project has no package manifests. Dependency
-Review disables license checks because no project license policy is defined.
-OpenSSF Scorecard uploads SARIF with its own category and does not publish to
-external services. The host tests remain local and are not run by these
-workflows.
+Review disables license checks and external Scorecard lookups because no
+project license policy is defined. OpenSSF Scorecard runs only on the default
+branch, uploads SARIF with its own category, and does not publish to external
+services. The host tests remain local and are not run by these workflows.
 
 Every external action is pinned to a full commit SHA; the approved pins are
 listed in `AGENTS.md`. Workflows use explicit minimal permissions,
-`persist-credentials: false`, timeouts, and concurrency groups. Local YAML and
-workflow linting (`actionlint` and `yamllint`) validates syntax but cannot
-prove remote feature settings or workflow success.
+`cache-mode: none`, `persist-credentials: false`, timeouts, and concurrency
+groups. Local YAML and workflow linting (`actionlint` and `yamllint`) validates
+syntax but cannot prove remote feature settings or workflow success.
 
 ## Style
 
@@ -329,7 +329,7 @@ skill frontmatter and required policy sections, and verifies relative Markdown
 links. It checks structure rather than meaning; reviewers must still confirm
 the instruction update captures relevant reusable knowledge. The
 agent-knowledge validation workflow is manual-only and does not run on pull
-requests; security workflows run Dependency Review on pull requests and
-OpenSSF Scorecard on pushes and a weekly schedule, while CodeQL default setup
-runs remotely. The local Make target is complementary and does not install
-hooks or alter branch protection.
+requests; Dependency Review runs on pull requests, OpenSSF Scorecard runs on
+pushes to `main`, branch protection rule changes, and a weekly schedule, and
+CodeQL default setup runs remotely. The local Make target is complementary and
+does not install hooks or alter branch protection.

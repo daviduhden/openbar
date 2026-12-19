@@ -17,8 +17,8 @@ In scope:
   worker and its IPC protocol, and the `pledge(2)`/`unveil(2)` sandbox
   boundaries.
 - The C23 compatibility shim in `compat/`, the build and test scripts in
-  `Makefile`, `tests/`, and `compat/tests/`, and the repository's GitHub
-  Actions workflows and security configuration.
+  `Makefile`, `tests/`, `compat/tests/`, and `scripts/`, and the repository's
+  GitHub Actions workflows and security configuration.
 
 Out of scope:
 

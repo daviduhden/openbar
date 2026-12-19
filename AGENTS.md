@@ -141,14 +141,16 @@ in `docs/github-security.md`.
 - Dependabot configuration is limited to `github-actions` because the project
   has no package manifests. Do not add artificial manifests or SBOM claims for
   OpenBSD system libraries.
-- Workflows must declare explicit minimal permissions, set
-  `persist-credentials: false` on checkout, set reasonable `timeout-minutes`,
-  avoid `pull_request_target` with untrusted code, and avoid secrets unless
-  strictly required. No workflow currently uses repository secrets.
-- Dependency Review keeps license checking disabled because the project has no
-  license policy. Scorecard keeps `publish_results: false` and uses its own
-  `ossf-scorecard` SARIF category. The agent-knowledge validation workflow
-  remains manual-only.
+- Workflows must start with `permissions: {}` and grant only required
+  job-level permissions, set `cache-mode: none`, set `persist-credentials:
+  false` on checkout, set reasonable `timeout-minutes`, avoid
+  `pull_request_target` with untrusted code, and avoid secrets unless strictly
+  required. No workflow currently uses repository secrets.
+- Dependency Review keeps license checking and external Scorecard lookups
+  disabled because the project has no license policy or need for that service.
+  Scorecard keeps `publish_results: false`, runs only on the default branch,
+  and uses its own `ossf-scorecard` SARIF category. The agent-knowledge
+  validation workflow remains manual-only.
 - Keep `.github/SECURITY.md`, `CONTRIBUTING.md`, `README.md`,
   `DEVELOPMENT.md`, `docs/github-security.md`, the workflow files, and the
   pinned-action table below synchronized.
@@ -261,9 +263,10 @@ repositories. Repository-specific requirements belong in the documented TOML
 configuration or a stable `AKX...` extension, never in a private fork of the
 shared rules. The agent-knowledge validation workflow is manual-only: start it
 from the Actions tab or with `gh workflow run`; it runs the same tests and
-worktree validation and does not edit files or require secrets. The
-Dependency Review and OpenSSF Scorecard workflows run on pull requests, pushes
-to `main`, or a weekly schedule, and CodeQL default setup runs remotely.
+worktree validation and does not edit files or require secrets. Dependency
+Review runs on pull requests; OpenSSF Scorecard runs on pushes to `main`,
+branch protection rule changes, and a weekly schedule; CodeQL default setup
+runs remotely.
 
 ### Mandatory Definition of Done
 

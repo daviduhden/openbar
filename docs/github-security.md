@@ -16,7 +16,7 @@ The user-facing reporting policy is in `.github/SECURITY.md`.
 | `.github/ISSUE_TEMPLATE/config.yml` | Redirects security reports to Private Vulnerability Reporting while keeping blank issues enabled for ordinary bugs |
 | `.github/dependabot.yml` | Dependabot version updates for the `github-actions` ecosystem, grouped for minor and patch updates |
 | `.github/workflows/dependency-review.yml` | Reviews dependency changes in pull requests for high and critical vulnerabilities without imposing a license policy |
-| `.github/workflows/scorecard.yml` | Runs OpenSSF Scorecard on pushes to `main` and weekly, uploading SARIF to code scanning under the `ossf-scorecard` category |
+| `.github/workflows/scorecard.yml` | Runs OpenSSF Scorecard on pushes to `main`, branch protection rule changes, and a weekly schedule, restricted to the default branch; uploads SARIF to code scanning under the `ossf-scorecard` category |
 | `.github/workflows/agent-knowledge-validation.yml` | Manual agent-knowledge validation workflow |
 | `.gitignore` | Prevents local build, test, and analyzer outputs from being committed accidentally |
 
@@ -43,11 +43,22 @@ Already enabled:
 - CodeQL default setup for `actions` and `c-cpp`.
 - GitHub Actions and fork pull-request approval for first-time contributors.
 
-Pending repository-side changes after merge:
+Configured in repository files (pending remote validation after merge):
 
 - Dependabot version updates from `.github/dependabot.yml`.
 - Dependency Review checks on pull requests.
 - OpenSSF Scorecard runs and SARIF upload to code scanning.
+
+Plan limitations:
+
+- Secret scanning validity checks and extended metadata checks require GitHub
+  Secret Protection on GitHub Team or GitHub Enterprise Cloud. They are not
+  available for this user-owned public repository on the current plan.
+- Generic/non-provider secret pattern detection is currently disabled. Its
+  availability in repository settings depends on the repository's plan and
+  type, and enabling it can increase false positives. No repository-specific
+  custom patterns are needed because OpenBar does not define a custom
+  credential format.
 
 Recommended administrative hardening:
 
@@ -81,29 +92,7 @@ Recommended administrative hardening:
      -f approval_policy=all_external_contributors
    ```
 
-4. Enable secret scanning validity checks. GitHub currently exposes this
-   setting in the repository UI under **Settings > Security and quality >
-   Advanced Security > Secret Protection > Validity checks**. Validity checks
-   prioritize active credentials, but they may send detected credentials to
-   the issuing provider to check whether they are still valid.
-
-5. Optionally enable non-provider secret patterns if generic secret detection
-   is wanted. This can increase false positives; there are no repository-specific
-   custom patterns because OpenBar does not define a custom credential format.
-
-   ```sh
-   gh api --method PATCH repos/daviduhden/openbar --input - <<'JSON'
-   {
-     "security_and_analysis": {
-       "secret_scanning_non_provider_patterns": {
-         "status": "enabled"
-       }
-     }
-   }
-   JSON
-   ```
-
-6. Protect the default branch with a repository ruleset that blocks deletion
+4. Protect the default branch with a repository ruleset that blocks deletion
    and force pushes while preserving an administrator bypass for the
    single-maintainer workflow. In the payload below, `actor_id` 5 is the
    built-in repository admin role. The maintainer can still edit or disable
@@ -235,16 +224,14 @@ and analyzer outputs from accidental commits.
 - Every external action is pinned to a full-length commit SHA with a trailing
   version comment. The current pins are listed in `AGENTS.md`; verify a release
   SHA from the action's official repository before updating a pin.
-- Workflows declare explicit permissions. New workflows should start with
-  `permissions: {}` at the top level and grant only the permissions required
-  by each job.
+- Workflows declare `permissions: {}` at the top level and grant only the
+  permissions required by each job.
 - Checkout steps set `persist-credentials: false`.
-- Workflows set `timeout-minutes` and concurrency groups where runs can
-  overlap.
+- Workflows set `timeout-minutes`, concurrency groups where runs can overlap,
+  and `cache-mode: none` to block workflow cache access.
 - Do not use `pull_request_target` or run untrusted pull-request code with
   write tokens or secrets. Pull-request workflows in this repository use
   `pull_request` with read-only permissions.
-- The Scorecard workflow sets `cache-mode: none` to block workflow cache access.
 - Dependabot pull requests modify pinned workflows, so review their diffs
   before merging.
 
@@ -255,12 +242,14 @@ runs in GitHub with the `none` build mode, so it does not require the OpenBSD
 toolchain on the runner. Host tests and OpenBSD builds remain local or manual;
 C code analyzed by CodeQL is not host-tested by the scan.
 
-OpenSSF Scorecard uploads SARIF to code scanning with the independent category
+OpenSSF Scorecard runs on pushes to `main`, branch protection rule changes,
+and a weekly schedule, with a job guard that restricts execution to the default
+branch. It uploads SARIF to code scanning with the independent category
 `ossf-scorecard`. Results stay in GitHub code scanning because
 `publish_results: false`; no OIDC token or external Scorecard API publication
-is used. Dependency Review runs on pull requests and fails only on high or
-critical vulnerabilities by default, with license checking disabled because
-the project has not defined a license policy.
+is used. Dependency Review runs on pull requests and is configured with
+`fail-on-severity: high`, so it fails on high or critical vulnerabilities, with
+license checking and external Scorecard lookups disabled.
 
 The dependency graph and its SPDX 2.3 SBOM export are available from GitHub
 (`gh api repos/daviduhden/openbar/dependency-graph/sbom`). The SBOM currently
@@ -294,7 +283,7 @@ yamllint -d relaxed .github/workflows/*.yml .github/dependabot.yml \
 ```
 
 The relaxed `yamllint` preset still reports line-length warnings for long
-`uses:` lines and GitHub's `on:` key; those warnings do not fail validation.
+`uses:` lines; those warnings do not fail validation.
 
 Older `actionlint` releases (1.7.12 and earlier) do not recognize the workflow
 `cache-mode` key added to GitHub Actions in September 2026. With those
