@@ -3,8 +3,10 @@ name: Agent Knowledge Validation
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
+
+# Block workflow cache access; supported by GitHub Actions since September 2026.
+cache-mode: none
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,6 +17,8 @@ jobs:
     name: Agent Knowledge Validation
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Check out repository history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

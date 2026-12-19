@@ -5,6 +5,9 @@ on:
 
 permissions: {}
 
+# Block workflow cache access; supported by GitHub Actions since September 2026.
+cache-mode: none
+
 concurrency:
   group: dependency-review-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
