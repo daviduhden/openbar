@@ -141,6 +141,8 @@ warning.
 
 See [openbar(1)](openbar.1) for the details.
 
+To report a security vulnerability, use [GitHub Private Vulnerability Reporting](https://github.com/daviduhden/openbar/security/advisories/new). Do not open a public issue with vulnerability details. See [`.github/SECURITY.md`](.github/SECURITY.md) for the security policy and [docs/github-security.md](docs/github-security.md) for the repository's security automation.
+
 ## Display
 
 Add the following to your `.xsession` file:
@@ -219,6 +221,11 @@ doas make uninstall
 Every repository change must update the relevant agent instructions or skill
 with reusable knowledge. See [AGENTS.md](AGENTS.md) for the mandatory review
 and run `make check-agent-knowledge` to check structural synchronization. Reviewers
-must also confirm semantic relevance; the checker cannot judge meaning. CI is
-not currently configured; see [DEVELOPMENT.md](DEVELOPMENT.md) for pull-request
-integration instructions.
+must also confirm semantic relevance; the checker cannot judge meaning.
+
+GitHub security automation includes CodeQL default setup, Dependency Review on
+pull requests, OpenSSF Scorecard, Dependabot version updates, and secret
+scanning with push protection. See [docs/github-security.md](docs/github-security.md)
+for details and maintainer procedures. The agent-knowledge validation workflow
+is manual-only; see [DEVELOPMENT.md](DEVELOPMENT.md) for local and pull-request
+validation guidance.

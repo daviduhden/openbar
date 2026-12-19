@@ -20,6 +20,8 @@ openbar.c     display process: X11/Xft, event loop, refresh scheduling,
 compat/       embedded portability shims (<stdckdint.h>); on the include
               path before the system headers
 tests/        host tests for the portable units and the locale policy
+.github/      security policy, issue templates, Dependabot, and workflows
+docs/         agent-knowledge validation contract and GitHub security notes
 ```
 
 The portable units (`config.c`, `fmt.c`, `ipc.c`) use ISO C23 and POSIX
@@ -274,6 +276,30 @@ On a non-OpenBSD host, add `-D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE` and
 `-include tests/strtonum.h` when syntax-checking the portable units, matching
 the test build. The OpenBSD units also need the Makefile's X11 include paths.
 
+## GitHub security automation
+
+Repository-side security configuration lives in `.github/SECURITY.md`,
+`.github/ISSUE_TEMPLATE/config.yml`, `.github/dependabot.yml`,
+`.github/workflows/dependency-review.yml`, and
+`.github/workflows/scorecard.yml`. See `docs/github-security.md` for the
+current remote settings, maintainer advisory runbook, and administrative `gh`
+commands that must not be run automatically.
+
+CodeQL default setup is managed in GitHub rather than by a workflow file; it
+currently scans `actions` and `c-cpp` with build mode `none`. Do not add an
+advanced `codeql.yml` while default setup is active. Dependabot covers only
+`github-actions` because the project has no package manifests. Dependency
+Review disables license checks because no project license policy is defined.
+OpenSSF Scorecard uploads SARIF with its own category and does not publish to
+external services. The host tests remain local and are not run by these
+workflows.
+
+Every external action is pinned to a full commit SHA; the approved pins are
+listed in `AGENTS.md`. Workflows use explicit minimal permissions,
+`persist-credentials: false`, timeouts, and concurrency groups. Local YAML and
+workflow linting (`actionlint` and `yamllint`) validates syntax but cannot
+prove remote feature settings or workflow success.
+
 ## Style
 
 OpenBSD KNF (`style(9)`), tabs for indentation, 80 columns, BSD function
@@ -284,9 +310,10 @@ declarations, no comments that merely restate code.
 Every repository change must include a substantive, relevant update to an
 `AGENTS.md`, specialized agent definition, or `SKILL.md`. The root
 `AGENTS.md` defines the required review, the nine-item Definition of Done, and
-the final synchronization report. The five skills under `.agents/skills/` each
-include their post-use maintenance procedure. There are no specialized agent
-definition files or CI workflows currently configured.
+the final synchronization report. The six skills under `.agents/skills/` each
+include their post-use maintenance procedure; `openbar-github-security` owns
+GitHub workflow, policy, Dependabot, CodeQL, and advisory configuration. There
+are no specialized agent definition files configured.
 
 Run the structural checker after updating the applicable instruction files:
 
@@ -300,7 +327,9 @@ For committed changes in a pull-request range, use
 checks Git's changed paths, requires a substantive instruction diff, checks
 skill frontmatter and required policy sections, and verifies relative Markdown
 links. It checks structure rather than meaning; reviewers must still confirm
-the instruction update captures relevant reusable knowledge. This repository
-has no CI configured, so a future CI workflow should call the checker with the
-pull request's target branch as `BASE_REF`. The local Make target is
-complementary and does not install hooks or alter branch protection.
+the instruction update captures relevant reusable knowledge. The
+agent-knowledge validation workflow is manual-only and does not run on pull
+requests; security workflows run Dependency Review on pull requests and
+OpenSSF Scorecard on pushes and a weekly schedule, while CodeQL default setup
+runs remotely. The local Make target is complementary and does not install
+hooks or alter branch protection.
