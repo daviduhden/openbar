@@ -8,10 +8,12 @@ description: Run or review OpenBar's host regression suite, locale matrix, compa
 ## When to use this skill
 
 Use this skill when adding or changing tests, updating `openbar.1`,
-`openbarrc.5`, `README.md`, or `DEVELOPMENT.md`, touching the `Makefile`
-test targets, or auditing the locale and copyright policy. Use the
-module-specific skills for behavior changes before coming here to validate and
-document them.
+`openbarrc.5`, `README.md`, `DEVELOPMENT.md`, `CONTRIBUTING.md`, or
+`docs/github-security.md`, touching the `Makefile` test targets, or auditing
+the locale and copyright policy. Use the module-specific skills for behavior
+changes before coming here to validate and document them. Use
+`openbar-github-security` for `.github/` security policy, Dependabot,
+workflow, CodeQL, Scorecard, secret scanning, and advisory configuration.
 
 ## Test inventory
 
@@ -113,6 +115,11 @@ before rebuilding. Check the final diff with `git diff --check` and inspect
 - Build and test commands in `README.md`, `DEVELOPMENT.md`, and `AGENTS.md`
   exist in the `Makefile`.
 - The interface remains U.S. English and UTF-8 with no gettext/NLS claims.
+- Security automation claims match `docs/github-security.md`, `.github/`, and
+  the pinned-action table in `AGENTS.md`; local workflow edits are not
+  described as verified remote GitHub runs.
+- The agent-knowledge workflow remains manual-only; the security workflows and
+  CodeQL default setup are described without implying they run host tests.
 
 ## Common problems
 
@@ -154,4 +161,7 @@ results and any unresolved limitation in the final summary.
 - `openbarrc.5`
 - `README.md`
 - `DEVELOPMENT.md`
+- `CONTRIBUTING.md`
+- `docs/github-security.md`
+- `.github/SECURITY.md`
 - `LICENSE`

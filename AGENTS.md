@@ -36,6 +36,7 @@ changing code.
 | `openbar.h` | Shared structs, limits, widget IDs, IPC frame, prototypes | ISO C23 |
 | `compat/` | Embedded `<stdckdint.h>` shim and its self-tests | Portable C23 |
 | `tests/` | Host tests for `config.c`, `fmt.c`, `ipc.c`, and locale policy | Portable C23/POSIX |
+| `.github/`, `docs/github-security.md` | Security policy, issue templates, Dependabot, security workflows, and maintainer runbook | GitHub configuration |
 | `openbar.1`, `openbarrc.5` | User and configuration manuals (mdoc) | Documentation |
 
 The display process collects metrics through collectors in `widgets.c`,
@@ -117,11 +118,45 @@ Load the relevant skill before working in these areas:
   IPC frame, worker lifecycle, HTTPS fetch, and sandbox boundaries.
 - [`openbar-regression-and-manpages`](.agents/skills/openbar-regression-and-manpages/SKILL.md):
   test inventory, locale matrix, manual pages, and documentation drift.
+- [`openbar-github-security`](.agents/skills/openbar-github-security/SKILL.md):
+  GitHub security policy, issue reporting links, Dependabot, Dependency
+  Review, CodeQL default setup, Scorecard, secret scanning, and advisory
+  handling.
+
+## GitHub security automation
+
+Repository-side security configuration lives in `.github/SECURITY.md`,
+`.github/ISSUE_TEMPLATE/config.yml`, `.github/dependabot.yml`,
+`.github/workflows/dependency-review.yml`, `.github/workflows/scorecard.yml`,
+and `.gitignore`. Maintainer procedures and exact administrative commands are
+in `docs/github-security.md`.
+
+- Repository files cannot change GitHub administrative settings. Do not change
+  repository rulesets, Actions permissions, secret scanning, or private
+  vulnerability reporting from automation; document recommended `gh` commands
+  instead and run them only with explicit authorization.
+- CodeQL default setup is managed in GitHub and currently scans `actions` and
+  `c-cpp` with build mode `none`. Do not add an advanced
+  `.github/workflows/codeql.yml` while default setup is active.
+- Dependabot configuration is limited to `github-actions` because the project
+  has no package manifests. Do not add artificial manifests or SBOM claims for
+  OpenBSD system libraries.
+- Workflows must declare explicit minimal permissions, set
+  `persist-credentials: false` on checkout, set reasonable `timeout-minutes`,
+  avoid `pull_request_target` with untrusted code, and avoid secrets unless
+  strictly required. No workflow currently uses repository secrets.
+- Dependency Review keeps license checking disabled because the project has no
+  license policy. Scorecard keeps `publish_results: false` and uses its own
+  `ossf-scorecard` SARIF category. The agent-knowledge validation workflow
+  remains manual-only.
+- Keep `.github/SECURITY.md`, `CONTRIBUTING.md`, `README.md`,
+  `DEVELOPMENT.md`, `docs/github-security.md`, the workflow files, and the
+  pinned-action table below synchronized.
 
 ## GitHub Actions pin maintenance
 
-`.github/workflows/agent-knowledge-validation.yml` pins every external action
-to an immutable 40-character commit SHA; tags and branches are not acceptable.
+Every workflow in `.github/workflows/` pins every external action to an
+immutable 40-character commit SHA; tags and branches are not acceptable.
 Update a pin only after verifying the release SHA, and change the `uses:` line
 and its trailing `# vX.Y.Z` comment together. Do not change triggers,
 permissions, concurrency, job names, or commands while updating a pin.
@@ -129,13 +164,20 @@ permissions, concurrency, job names, or commands while updating a pin.
 | Action | Version | Commit SHA |
 | --- | --- | --- |
 | `actions/checkout` | `v7.0.1` | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/dependency-review-action` | `v5.0.1` | `bbc44d14a204704ccc493733616cd1e93a0321ec` |
+| `github/codeql-action/upload-sarif` | `v4.39.7` | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` |
+| `ossf/scorecard-action` | `v2.6.0` | `23f22cd43608bae7a1f1fa2603d7314dee9538a5` |
 | `actions/upload-artifact` | `v7.0.2` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
 | `actions/cache` | `v6.1.0` | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` |
 | `actions/setup-java` | `v6.2.0` | `77dd5b2ce225ea11469928ac317850245a74ae78` |
 | `actions/setup-node` | `v7.1.0` | `949feb2413d6458794dcd2491c4babbbce0c15c1` |
 
-Validate a workflow edit with `actionlint .github/workflows/*.yml` and, when a
-`yamllint` configuration exists, `yamllint -c <config> .github/workflows`.
+Validate a workflow edit with `actionlint .github/workflows/*.yml` and
+`yamllint -d relaxed` on the workflow and configuration YAML files.
+`actionlint` 1.7.12 and earlier do not recognize the workflow-level
+`cache-mode` key added in September 2026; on those versions use
+`actionlint -ignore 'unexpected key "cache-mode"' .github/workflows/*.yml`
+and keep the other checks active.
 
 ## Continuous Agent & Skills Maintenance
 
@@ -166,10 +208,11 @@ tests, workflows, documentation, architecture, agent instructions, and skills.
    and `find . -name SKILL.md`; also inspect tool-specific instruction trees
    such as `.github/`, `.claude/`, and `.cursor/` when present.
 2. Map each changed area to its owning skill using the `When to use this skill`
-   sections. The five `.agents/skills/openbar-*` skills own configuration,
-   X11 layout, widgets/system data, IPC/networking, and regression/manual
-   documentation. There are currently no specialized agent definition files;
-   the root `AGENTS.md` governs all agents.
+   sections. The six `.agents/skills/openbar-*` skills own configuration,
+   X11 layout, widgets/system data, IPC/networking,
+   regression/manual documentation, and GitHub security automation. There are
+   currently no specialized agent definition files; the root `AGENTS.md`
+   governs all agents.
 3. Re-read every applicable skill and instruction file after implementation.
    Update an existing skill when behavior, tools, validation, assumptions, or
    reusable implementation knowledge in its scope changed. Create a skill
@@ -216,9 +259,11 @@ review; their warnings do not prove or disprove semantic correctness. Keep the
 canonical script and black-box Perl suite byte-identical across adopting
 repositories. Repository-specific requirements belong in the documented TOML
 configuration or a stable `AKX...` extension, never in a private fork of the
-shared rules. All workflows are manual-only: start them from the Actions
-tab or with `gh workflow run`; the agent workflow runs the same tests and
-worktree validation and does not edit files or require secrets.
+shared rules. The agent-knowledge validation workflow is manual-only: start it
+from the Actions tab or with `gh workflow run`; it runs the same tests and
+worktree validation and does not edit files or require secrets. The
+Dependency Review and OpenSSF Scorecard workflows run on pull requests, pushes
+to `main`, or a weekly schedule, and CodeQL default setup runs remotely.
 
 ### Mandatory Definition of Done
 
